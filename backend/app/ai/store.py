@@ -12,8 +12,10 @@ MAX_PDF_BYTES = 10 * 1024 * 1024
 
 
 def title_from_filename(filename: str) -> str:
-    stem = Path(filename).stem
-    return re.sub(r"[_\-]+", " ", stem).strip().title() or "Untitled"
+    words = re.sub(r"[_\-]+", " ", Path(filename).stem).split()
+    small = {"of", "and", "the", "for", "to", "in", "a", "an", "on"}
+    titled = [w.lower() if i and w.lower() in small else w[:1].upper() + w[1:] for i, w in enumerate(words)]
+    return " ".join(titled) or "Untitled"
 
 
 def add_document(db: Session, kind: str, filename: str, content: bytes, title: str | None = None,

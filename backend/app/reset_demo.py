@@ -10,7 +10,8 @@ import sys
 
 from sqlalchemy import text
 
-from app.db import session_factory
+from app import models  # noqa: F401  (registers tables)
+from app.db import Base, session_factory
 from app.seed import seed_if_empty
 
 TABLES = ["sessions", "leave_days", "leave_requests", "attendance", "audit_log", "ai_runs",
@@ -20,8 +21,12 @@ TABLES = ["sessions", "leave_days", "leave_requests", "attendance", "audit_log",
 def main() -> None:
     if "--yes" not in sys.argv:
         sys.exit("This deletes all data and reloads the seed files. Run again with --yes to confirm.")
+    # Table names are constants, checked against the real schema; no user input reaches this SQL.
+    unknown = set(TABLES) - set(Base.metadata.tables)
+    if unknown:
+        sys.exit(f"Unknown tables in reset list: {sorted(unknown)}")
     with session_factory()() as db:
-        db.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
+        db.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))  # nosemgrep: avoid-sqlalchemy-text
         db.commit()
         for item in seed_if_empty(db):
             print("Seeded", item)

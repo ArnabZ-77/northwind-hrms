@@ -114,3 +114,13 @@ def test_manager_loops_are_rejected(as_, org):
 def test_demoting_a_manager_with_reports_is_refused(as_, org):
     r = as_("hr").patch(f"/api/employees/{org['mgr'].id}", json={"role": "EMPLOYEE"})
     assert r.status_code == 400 and "direct report" in r.json()["detail"]
+
+
+def test_login_is_rate_limited_after_repeated_failures(org):
+    c = TestClient(app)
+    for _ in range(8):
+        assert c.post("/api/auth/login", json={"email": org["emp"].email, "password": "wrong"}).status_code == 401
+    r = c.post("/api/auth/login", json={"email": org["emp"].email, "password": PASSWORD})
+    assert r.status_code == 429 and "Too many failed login attempts" in r.json()["detail"]
+    # Other accounts are unaffected.
+    assert c.post("/api/auth/login", json={"email": org["emp2"].email, "password": PASSWORD}).status_code == 200

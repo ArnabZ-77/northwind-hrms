@@ -148,3 +148,13 @@ def test_policy_sections_are_split_by_headings(db, docs):
     titles = [s.title for s in documents.sections(policy.active_policy(db).text)]
     assert titles[:4] == ["Purpose", "Policy", "Notice", "Other Conditions"]
     assert "Bereavement Leave" in titles and len(titles) == 15
+
+
+def test_policy_questions_are_rate_limited_per_person(as_, db, docs, key_on, monkeypatch):
+    fake_llm(monkeypatch, policy.PolicyAnswer(answerable=False, answer="", section_id="", line_numbers=[],
+                                              personal_record_question=False))
+    for i in range(20):
+        assert as_("emp").post("/api/ai/policy/ask", json={"question": f"Question number {i}?"}).status_code == 200
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "One more?"})
+    assert r.status_code == 429
+    assert as_("emp2").post("/api/ai/policy/ask", json={"question": "One more?"}).status_code == 200

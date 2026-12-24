@@ -159,6 +159,24 @@ function AnswerView({ a, onShow }: { a: PolicyAnswer; onShow: () => void }) {
   )
 }
 
+// PDF text comes as visual lines. Rejoin them into paragraphs: a line that ends a
+// sentence and is clearly shorter than a full line closes its paragraph.
+type Line = PolicyDocument['sections'][number]['lines'][number]
+function paragraphs(lines: Line[]): Line[][] {
+  const full = Math.max(...lines.map((l) => l.text.length), 1)
+  const out: Line[][] = []
+  let cur: Line[] = []
+  for (const l of lines) {
+    cur.push(l)
+    if (/[.:)]$/.test(l.text) && l.text.length < full * 0.85) {
+      out.push(cur)
+      cur = []
+    }
+  }
+  if (cur.length) out.push(cur)
+  return out
+}
+
 function PolicyText({ doc, highlight }: { doc: PolicyDocument; highlight: { section: string; lines: number[] } | null }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -171,10 +189,14 @@ function PolicyText({ doc, highlight }: { doc: PolicyDocument; highlight: { sect
       {doc.sections.map((s) => (
         <section key={s.id}>
           <h3 className={cn('font-semibold', highlight?.section === s.id ? 'text-primary' : 'text-rail')}>{s.id.slice(1)}. {s.title}</h3>
-          <div className="mt-1 space-y-0.5 text-foreground/85">
-            {s.lines.map((l) => (
-              <p key={l.line} data-line={l.line} className={cn('rounded px-1 -mx-1', highlight?.lines.includes(l.line) && 'bg-leave-soft text-foreground ring-1 ring-leave/30')}>
-                {l.text}
+          <div className="mt-1 space-y-2 leading-relaxed text-foreground/85">
+            {paragraphs(s.lines).map((para) => (
+              <p key={para[0].line}>
+                {para.map((l) => (
+                  <span key={l.line} data-line={l.line} className={cn(highlight?.lines.includes(l.line) && 'rounded bg-leave-soft text-foreground ring-1 ring-leave/30')}>
+                    {l.text}{' '}
+                  </span>
+                ))}
               </p>
             ))}
           </div>

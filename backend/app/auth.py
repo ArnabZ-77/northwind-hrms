@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, func, select
 
+from app import ratelimit
 from app.ai import llm
 from app.deps import DB, CurrentUser, Today
 from app.errors import BadRequest, Forbidden, Unauthorized
@@ -67,12 +68,19 @@ def me_out(db, user: Employee, today: date) -> MeOut:
 
 
 @router.post("/login", response_model=MeOut)
-def login(body: LoginIn, response: Response, db: DB, today: Today):
+def login(body: LoginIn, request: Request, response: Response, db: DB, today: Today):
     email = body.email.strip().lower()
+    ip = request.client.host if request.client else "unknown"
+    busy = "Too many failed login attempts."
+    ratelimit.login_failures_by_email.check(email, busy)
+    ratelimit.login_failures_by_ip.check(ip, busy)
     user = db.scalar(select(Employee).where(Employee.email == email))
     # verify_password runs even for unknown emails so timing does not reveal which emails exist.
     if not verify_password(body.password, user.password_hash if user else None) or user is None:
+        ratelimit.login_failures_by_email.hit(email)
+        ratelimit.login_failures_by_ip.hit(ip)
         raise Unauthorized("Email or password is incorrect.")
+    ratelimit.login_failures_by_email.reset(email)
     if not user.is_active:
         raise Forbidden("This account has been deactivated. Contact HR if you think this is a mistake.")
     db.execute(delete(SessionToken).where(

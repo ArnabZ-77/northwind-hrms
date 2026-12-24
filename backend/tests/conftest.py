@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import text
 
+from app import ratelimit
 from app.clock import get_today
 from app.config import BACKEND_DIR, REPO_DIR, normalize_db_url
 from app.db import session_factory, set_engine
@@ -53,6 +54,7 @@ def engine():
 
 @pytest.fixture(autouse=True)
 def clean(engine):
+    ratelimit.reset_all()
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
     yield

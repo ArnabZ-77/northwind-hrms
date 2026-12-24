@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app import permissions
+from app import permissions, ratelimit
 from app.ai import documents, llm, policy, screening
 from app.deps import DB, CurrentUser
 from app.errors import Forbidden
@@ -42,6 +42,7 @@ def status(user: CurrentUser):
 
 @router.post("/policy/ask")
 def ask(body: AskIn, user: CurrentUser, db: DB):
+    ratelimit.policy_questions.take(f"user:{user.id}", "You have asked a lot of questions in the last few minutes.")
     return policy.ask(db, user, body.question)
 
 
@@ -65,6 +66,7 @@ def screening_grid(user: CurrentUser, db: DB):
 @router.post("/screening/requirements/extract")
 def extract_requirements(user: CurrentUser, db: DB):
     permissions.require_hr(user)
+    ratelimit.screening_runs.take(f"user:{user.id}", "Too many AI screening runs in the last few minutes.")
     screening.extract_requirements(db, user)
     return screening.grid(db)
 
@@ -81,6 +83,7 @@ def save_requirements(body: RequirementsIn, user: CurrentUser, db: DB):
 @router.post("/screening/run")
 def run_screening(body: RunIn, user: CurrentUser, db: DB):
     permissions.require_hr(user)
+    ratelimit.screening_runs.take(f"user:{user.id}", "Too many AI screening runs in the last few minutes.")
     result = screening.run(db, user, body.resume_ids)
     return {**result, "grid": screening.grid(db)}
 
