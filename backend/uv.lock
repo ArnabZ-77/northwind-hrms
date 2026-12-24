@@ -847,6 +847,7 @@ dependencies = [
     { name = "pypdf" },
     { name = "python-multipart" },
     { name = "sqlalchemy" },
+    { name = "tzdata" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -871,6 +872,7 @@ requires-dist = [
     { name = "pypdf", specifier = ">=7.4.2" },
     { name = "python-multipart", specifier = ">=0.0.37" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
+    { name = "tzdata", specifier = ">=2026.6" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
 ]
 
