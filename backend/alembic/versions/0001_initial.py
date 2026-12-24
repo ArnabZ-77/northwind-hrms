@@ -1,4 +1,4 @@
-e3g"""Initial schema, including the database-level overlap guard for leave.
+"""Initial schema, including the database-level overlap guard for leave.
 
 Revision ID: 0001_initial
 Revises:
