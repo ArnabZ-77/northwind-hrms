@@ -30,9 +30,11 @@ The full table is in the README; conflicts between the brief and the supplied fi
 1. **It would have broken the "3+ years" check.** The first plan used pypdf, which put one resume's
    job dates far from its job titles and split words like "Engineer ing". Caught by printing and reading
    every extracted resume before writing any prompt; fixed by switching to pdfplumber.
-2. **Its security header broke the page it was protecting.** The Content-Security-Policy it wrote
-   blocked a font inlined by the component library. Caught from console errors while screenshotting
-   each page as each role; fixed by allowing `data:` fonts only.
+2. **Its Excel import would have wiped data the file never mentioned.** A file without a Designation
+   (or Status, or Manager) column was read as "blank", so an update would have cleared designations,
+   reactivated people who had left and removed reporting lines. Caught by uploading a differently
+   laid-out CSV through the real admin screen and reading the change list; fixed so missing columns
+   keep the current value, with a regression test.
 
 More, with commits, in `docs/ai-log.md`.
 

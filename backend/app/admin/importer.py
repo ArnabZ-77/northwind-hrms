@@ -155,6 +155,29 @@ def plan_employee_import(db: Session, parsed: ParsedSheet, mode: str, deactivate
         r.code = code
         _warn(plan, r.row, f"no employee code given; {r.name} will get {code}")
 
+    # A column the file does not have never changes that field for people already here
+    # (a sheet without a Status column must not reactivate anyone, one without a
+    # Manager column must not clear reporting lines).
+    present = set(parsed.columns)
+    if "first_name" in present:
+        present.add("name")
+    kept = [label for f, label in (("department", "Department"), ("designation", "Designation"),
+                                   ("manager", "Manager"), ("status", "Status"), ("phone", "Phone"))
+            if f not in present]
+    if mode == "merge" and kept and any(matched[r.row] for r in rows):
+        _warn(plan, None, f"The file has no {', '.join(kept)} column, so those stay as they are for people "
+                          "already in the portal.")
+    for r in rows:
+        existing = matched[r.row]
+        if existing is None:
+            continue
+        if "department" not in present:
+            r.department = existing.department
+        if "designation" not in present:
+            r.designation = existing.designation
+        if "status" not in present:
+            r.is_active = existing.is_active
+
     # 3. Build the final organisation: sheet rows plus (merge) people only in the database.
     nodes: dict[str, Node] = {}
     id_to_key: dict[int, str] = {}
@@ -176,7 +199,7 @@ def plan_employee_import(db: Session, parsed: ParsedSheet, mode: str, deactivate
                           manager_key=None, existing_id=e.id)
     for e in db_people:
         node = nodes[id_to_key[e.id]]
-        if node.row is None and e.manager_id is not None:
+        if e.manager_id is not None and (node.row is None or "manager" not in present):
             node.manager_key = id_to_key.get(e.manager_id)
 
     # 4. Resolve each row's manager reference: code, then email, then exact unique name.

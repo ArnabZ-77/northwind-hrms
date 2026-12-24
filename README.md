@@ -85,6 +85,8 @@ error with its spreadsheet row number. Two modes:
 Column names are matched loosely ("Emp ID", "Employee Code", "DOJ", "Reporting Manager"...); a manager
 can be given by code, email or exact name; text dates are read day first. If there is no Role column,
 roles are worked out (HR department = HR admin, has reports = Manager) and the check lists them.
+In Update mode a column the file does not have never changes that field (a file without a Status
+column does not reactivate anyone; one without a Manager column keeps every reporting line).
 The file is refused if it has duplicate codes or emails, unknown managers, reporting loops, a manager
 whose role is Employee, or no active HR admin. "Current employees" downloads the live list in the same
 layout, so you can edit it in Excel and upload it back.
@@ -187,7 +189,8 @@ cd backend && uv run python -m evals.run_evals     # needs GEMINI_API_KEY and a 
 ```
 
 **Not run yet:** no Gemini key was available while this was built, so no model scores are claimed
-here. Run the command above and paste the two scores into this section. Every mismatch is material
+here. What *is* verified without a key: the real SDK builds a valid request and our code parses its
+reply, retries a 429 and reports failures cleanly (`tests/test_gemini_sdk.py`). Run the command above and paste the two scores into this section. Every mismatch is material
 for `docs/ai-log.md`.
 
 ## Seed data and what was found in it
@@ -215,7 +218,7 @@ Replace any of them from Data import, or swap the files in `seed/` before the fi
 
 ## Tests
 
-85 automated tests run against real PostgreSQL (the overlap guard and row locks cannot be tested on
+93 automated tests run against real PostgreSQL (the overlap guard and row locks cannot be tested on
 SQLite), in GitHub Actions on every push.
 
 ```bash
@@ -229,10 +232,11 @@ uv run pytest            # set TEST_DATABASE_URL; that database is wiped
 | Leave API (18) | Holiday weekend, weekend-only refused, overlap with each status, single shared day, DB guard, pending reserves balance, reject/cancel return days, two simultaneous requests for the last day, status table, manager scope |
 | Access (12) | Employee opens or edits another record: 403; missing ID same 403; role escalation 422; deactivated session 401 with history kept; login rate limit |
 | Attendance and dashboard (7) | Own-today rule, no future/weekend/holiday/pre-joining marks, "not marked" counted separately |
-| Import (9) | Seed file clean, row-numbered errors, loops, merge, replace, flexible headers, round trip |
-| AI without a key (12) | No-key 503, citation outside the section, invented section, exact "I don't know", cache, busy message, screening override |
+| Import (10) | Seed file clean, row-numbered errors, loops, merge, replace, flexible headers, round trip, missing columns left alone |
+| AI without a key (12) | No-key 503, citation outside the section, invented section, exact "I don't know", cache, busy message, screening override, per-person limit |
+| Real Gemini SDK (7) | The actual `google-genai` client against a local server that speaks Gemini's wire format: request shape (system prompt, JSON mode, schema, temperature 0), reply parsing, one retry on 429 then "busy", bad key, malformed reply, resume screening |
 
-Last run: **85 passed** (Windows, Python 3.13, PostgreSQL 18).
+Last run: **93 passed** (Windows, Python 3.13, PostgreSQL 18).
 
 ## Security
 
@@ -283,7 +287,7 @@ Set `DATABASE_URL` in `.env` at the repo root. `npm run build` writes the UI int
 backend/app/        main.py  auth.py  permissions.py  models.py  clock.py  ratelimit.py
                     leave/ employees/ attendance/ dashboard/ admin/ (Excel import) ai/ (llm.py is the only Gemini file)
 backend/alembic/    migration, including the overlap guard
-backend/tests/      85 tests        backend/evals/  AI eval set and runner
+backend/tests/      93 tests        backend/evals/  AI eval set and runner
 frontend/src/       pages/ components/ api/ lib/
 seed/               starting data    docs/  decisions.md  ai-log.md  note.md
 ```

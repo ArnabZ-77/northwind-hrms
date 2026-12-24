@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 
 import { get, post } from '@/api/client'
 import type { PolicyAnswer, PolicyDocument } from '@/api/types'
-import { AiOffBanner, ErrorState, FieldError, Loading, PageHeader, Panel, Spinner } from '@/components/states'
+import { AiOffBanner, ErrorState, FieldError, HowItWorks, Loading, PageHeader, Panel, Spinner } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useMe } from '@/lib/auth'
@@ -62,6 +62,12 @@ export function PolicyPage() {
         }
       />
       {!enabled && <div className="mb-5"><AiOffBanner /></div>}
+      <div className="mb-5">
+        <HowItWorks
+          llm="Reads your question and the whole policy, writes the answer, and picks the section and line numbers it relied on."
+          rules="Reading the PDF, splitting it into sections and numbering lines; checking that the cited section exists and every cited line belongs to it; quoting those lines word for word; replying exactly “I don't know” when the AI says the policy does not cover it or its citation fails the check."
+        />
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-5">

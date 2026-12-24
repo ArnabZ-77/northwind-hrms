@@ -1,6 +1,7 @@
 """Load the supplied seed files, but only into empty tables, so restarting the
 app never duplicates data or overwrites what reviewers changed."""
 
+import json
 import logging
 from pathlib import Path
 
@@ -36,6 +37,8 @@ def seed_if_empty(db: Session, seed_dir: Path | None = None) -> list[str]:
     if not seed_dir.exists():
         log.warning("Seed folder %s not found; skipping seed", seed_dir)
         return done
+    titles_file = seed_dir / "titles.json"
+    titles: dict[str, str] = json.loads(titles_file.read_text(encoding="utf-8")) if titles_file.exists() else {}
 
     if _count(db, Employee) == 0:
         files = _first(seed_dir, "employees*.xlsx", "employees*.csv")
@@ -62,16 +65,16 @@ def seed_if_empty(db: Session, seed_dir: Path | None = None) -> list[str]:
 
     if _count(db, Document, Document.kind == DocumentKind.POLICY) == 0:
         for f in _first(seed_dir, "policy/*.pdf", "policy*.pdf")[:1]:
-            add_document(db, DocumentKind.POLICY, f.name, f.read_bytes(), title=None)
+            add_document(db, DocumentKind.POLICY, f.name, f.read_bytes(), title=titles.get(f.name))
             done.append(f"policy {f.name}")
     if _count(db, Document, Document.kind == DocumentKind.JD) == 0:
         for f in _first(seed_dir, "job_description*.pdf", "jd/*.pdf")[:1]:
-            add_document(db, DocumentKind.JD, f.name, f.read_bytes(), title=None)
+            add_document(db, DocumentKind.JD, f.name, f.read_bytes(), title=titles.get(f.name))
             done.append(f"job description {f.name}")
     if _count(db, Document, Document.kind == DocumentKind.RESUME) == 0:
         files = _first(seed_dir, "resumes/*.pdf")
         for f in files:
-            add_document(db, DocumentKind.RESUME, f.name, f.read_bytes(), title=None)
+            add_document(db, DocumentKind.RESUME, f.name, f.read_bytes(), title=titles.get(f.name))
         if files:
             done.append(f"{len(files)} resumes")
     db.commit()

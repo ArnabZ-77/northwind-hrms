@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import { get, post, put } from '@/api/client'
 import type { ScreeningCell, ScreeningGrid } from '@/api/types'
-import { AiOffBanner, EmptyState, ErrorState, Loading, PageHeader, Panel, Spinner } from '@/components/states'
+import { AiOffBanner, EmptyState, ErrorState, HowItWorks, Loading, PageHeader, Panel, Spinner } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -53,6 +53,12 @@ export function ScreeningPage() {
         description={`${g.job_description.title}: each resume is checked against the same list of requirements. A cell is marked supported only when the resume has a line that shows it, and that line is quoted. There is no overall score or ranking.`}
       />
       {!g.ai_enabled && <div className="mb-5"><AiOffBanner /></div>}
+      <div className="mb-5">
+        <HowItWorks
+          llm="Extracts the requirement list from the job description (you can edit it), then reads each resume and says, per requirement, whether it is supported and which resume lines show it."
+          rules="Reading the PDFs and numbering resume lines; keeping “Supported” only when a real resume line is cited, otherwise showing “Not shown in resume”; quoting the line word for word; the “6 of 12” count. There is no AI score or ranking."
+        />
+      </div>
 
       <Panel
         title={<span className="flex items-center gap-2"><ListChecks className="size-4" /> Requirements ({reqs.length})</span>}
@@ -61,7 +67,11 @@ export function ScreeningPage() {
             <Button variant="outline" size="sm" disabled={!g.ai_enabled || busy} onClick={() => extract.mutate()}>
               {extract.isPending ? <Spinner /> : <Sparkles />} {reqs.length ? 'Extract again from the job description' : 'Extract from the job description'}
             </Button>
-            {reqs.length > 0 && <Button variant="outline" size="sm" onClick={() => setEditing(reqs.map((r) => r.text))}>Edit list</Button>}
+            {!editing && (
+              <Button variant="outline" size="sm" onClick={() => setEditing(reqs.length ? reqs.map((r) => r.text) : [''])}>
+                {reqs.length ? 'Edit list' : 'Type them in'}
+              </Button>
+            )}
           </div>
         }
       >
@@ -84,7 +94,9 @@ export function ScreeningPage() {
           </div>
         ) : reqs.length === 0 ? (
           <EmptyState title="No requirements yet.">
-            {g.ai_enabled ? 'Extract them from the job description, then check and edit the list.' : 'Requirements are extracted by the AI, which is off.'}
+            {g.ai_enabled
+              ? 'Extract them from the job description, then check and edit the list, or type them in yourself.'
+              : 'The AI that extracts them is off, but you can type the requirements in yourself. Screening the resumes still needs the AI.'}
           </EmptyState>
         ) : (
           <ol className="grid gap-x-8 gap-y-1.5 text-sm md:grid-cols-2">

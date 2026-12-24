@@ -95,3 +95,22 @@ export function FieldError({ message }: { message?: string | null }) {
   if (!message) return null
   return <p className="mt-1 text-sm text-absent">{message}</p>
 }
+
+/** Says plainly which part of an AI feature is the LLM and which is plain code (the brief asks for this). */
+export function HowItWorks({ llm, rules }: { llm: string; rules: string }) {
+  return (
+    <details className="group rounded-lg border bg-card px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-medium text-rail">What the AI does here, and what plain rules do</summary>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt className="font-medium">LLM (Gemini)</dt>
+          <dd className="mt-0.5 text-muted-foreground">{llm}</dd>
+        </div>
+        <div>
+          <dt className="font-medium">Plain rules, no AI</dt>
+          <dd className="mt-0.5 text-muted-foreground">{rules}</dd>
+        </div>
+      </dl>
+    </details>
+  )
+}

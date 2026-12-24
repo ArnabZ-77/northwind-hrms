@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { isHR, useMe } from '@/lib/auth'
-import { fmtDate, fmtStamp } from '@/lib/format'
+import { fmtDate, fmtStamp, ROLE_LABEL } from '@/lib/format'
+import type { Role } from '@/api/types'
 import { cn } from '@/lib/utils'
 
 export function AdminPage() {
@@ -171,7 +172,7 @@ function EmployeeImport() {
                     <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground"><tr><th className="px-3 py-2 font-medium">Row</th><th className="px-3 py-2 font-medium">Code</th><th className="px-3 py-2 font-medium">Name</th><th className="px-3 py-2 font-medium">Role</th><th className="px-3 py-2 font-medium">Manager</th><th className="px-3 py-2 font-medium">Joined</th><th className="px-3 py-2 font-medium">Status</th></tr></thead>
                     <tbody>
                       {plan.creates.map((c) => (
-                        <tr key={String(c.code)} className="border-t"><td className="px-3 py-1.5 tabular">{String(c.row)}</td><td className="px-3 py-1.5">{String(c.code)}</td><td className="px-3 py-1.5">{String(c.name)}</td><td className="px-3 py-1.5">{String(c.role).replace('_', ' ').toLowerCase()}</td><td className="px-3 py-1.5">{String(c.manager ?? '')}</td><td className="px-3 py-1.5 tabular">{String(c.joined_on)}</td><td className="px-3 py-1.5">{c.is_active ? 'Active' : 'Inactive'}</td></tr>
+                        <tr key={String(c.code)} className="border-t"><td className="px-3 py-1.5 tabular">{String(c.row)}</td><td className="px-3 py-1.5">{String(c.code)}</td><td className="px-3 py-1.5">{String(c.name)}</td><td className="px-3 py-1.5">{ROLE_LABEL[c.role as Role] ?? String(c.role)}</td><td className="px-3 py-1.5">{String(c.manager ?? '')}</td><td className="px-3 py-1.5 tabular">{String(c.joined_on)}</td><td className="px-3 py-1.5">{c.is_active ? 'Active' : 'Inactive'}</td></tr>
                       ))}
                     </tbody>
                   </table>
@@ -187,7 +188,7 @@ function EmployeeImport() {
                       <p className="font-medium">{u.name} <span className="font-normal text-muted-foreground">({u.code}, row {u.row})</span></p>
                       <ul className="mt-1 text-muted-foreground">
                         {Object.entries(u.changes).map(([field, [from, to]]) => (
-                          <li key={field}>{field.replace('_', ' ')}: <span className="line-through">{String(from ?? 'none')}</span> to <span className="text-foreground">{String(to ?? 'none')}</span></li>
+                          <li key={field}>{field.replace('_', ' ')}: <span className="line-through">{show(from)}</span> to <span className="text-foreground">{show(to)}</span></li>
                         ))}
                       </ul>
                     </li>
@@ -369,6 +370,12 @@ function AuditLog() {
       </table>
     </div>
   )
+}
+
+function show(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '(empty)'
+  if (typeof v === 'boolean') return v ? 'Active' : 'Inactive'
+  return ROLE_LABEL[v as Role] ?? String(v)
 }
 
 function describe(a: AuditEntry): string {

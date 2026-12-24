@@ -169,3 +169,21 @@ def test_export_round_trips_into_merge_without_changes(as_, org):
     plan = upload(as_("hr"), content, mode="merge").json()["plan"]
     assert plan["errors"] == [] and plan["creates"] == [] and plan["updates"] == []
     assert plan["unchanged"] == 7
+
+
+def test_merge_never_changes_fields_whose_column_is_missing(as_, db, org):
+    """Found by checking the import screen: a file without a Designation column wiped it."""
+    hr = as_("hr")
+    hr.post(f"/api/employees/{org['emp2'].id}/deactivate")
+    header = ["Employee Code", "Full Name", "Email", "Date of Joining"]
+    rows = [[e.code, e.name, e.email, e.joined_on] for e in (org["hr"], org["mgr"], org["emp"], org["emp2"])]
+    rows[2][1] = "Eve Renamed"
+    plan = upload(hr, xlsx(rows, header), mode="merge").json()["plan"]
+    assert plan["errors"] == []
+    assert [u["changes"] for u in plan["updates"]] == [{"name": ["Eve Employee", "Eve Renamed"]}]
+    assert any("no Department, Designation, Manager, Status, Phone column" in w["message"] for w in plan["warnings"])
+    assert upload(hr, xlsx(rows, header), mode="merge", apply=True).status_code == 200
+    db.expire_all()
+    eve, eli = db.get(Employee, org["emp"].id), db.get(Employee, org["emp2"].id)
+    assert (eve.name, eve.designation, eve.manager_id) == ("Eve Renamed", "Tester", org["mgr"].id)
+    assert eli.is_active is False  # still deactivated

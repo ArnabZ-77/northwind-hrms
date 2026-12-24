@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
     gemini_timeout_seconds: int = 60
+    gemini_base_url: str = ""  # tests only: point the real SDK at a local stand-in server
     seed_password: str = "Northwind@123"
     seed_dir: Path = REPO_DIR / "seed"
     static_dir: Path = BACKEND_DIR / "static"

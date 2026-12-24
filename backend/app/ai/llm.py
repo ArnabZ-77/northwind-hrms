@@ -20,7 +20,7 @@ from app.config import get_settings
 log = logging.getLogger("northwind.ai")
 T = TypeVar("T", bound=BaseModel)
 
-MAX_RETRY_WAIT_SECONDS = 20
+MAX_RETRY_WAIT_SECONDS = 30
 DISABLED_MESSAGE = "AI features are off: no API key set."
 BUSY_MESSAGE = "The AI service is busy, try again in a minute."
 
@@ -46,7 +46,7 @@ class AIFailed(AIError):
 
 
 _client = None
-_client_key = None
+_client_key: tuple | None = None
 
 
 def is_enabled() -> bool:
@@ -60,19 +60,21 @@ def model_name() -> str:
 def _get_client():
     global _client, _client_key
     settings = get_settings()
-    if _client is None or _client_key != settings.gemini_api_key:
+    key = (settings.gemini_api_key, settings.gemini_base_url, settings.gemini_timeout_seconds)
+    if _client is None or _client_key != key:
         from google import genai
         from google.genai import types
 
         _client = genai.Client(
             api_key=settings.gemini_api_key,
             http_options=types.HttpOptions(
+                base_url=settings.gemini_base_url or None,
                 timeout=settings.gemini_timeout_seconds * 1000,
                 # We do our own single, polite retry on 429; no hidden SDK retries.
                 retry_options=types.HttpRetryOptions(attempts=1),
             ),
         )
-        _client_key = settings.gemini_api_key
+        _client_key = key
     return _client
 
 
