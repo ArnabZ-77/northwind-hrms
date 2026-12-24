@@ -22,6 +22,11 @@ Opus 5.5). Gemini's own mistakes go in the second table once the eval set has be
 
 ## While running (Gemini)
 
-Not measured yet: no key was available during the build. Run `uv run python -m evals.run_evals`
-in `backend/`, then record each failed policy question and each resume-grid mismatch here
-(question, what Gemini said, which check caught it, whether the server check overrode it).
+From the first real run on 24 Dec 2026 (details in [`backend/evals/results.md`](../backend/evals/results.md)).
+
+| # | What Gemini got wrong | How it was caught | Fix |
+| --- | --- | --- | --- |
+| G1 | 4 of 7 correct answers named their section `"[S10]"` instead of `"S10"`. The exact-match citation check would have shown these correct, well-cited answers as "I don't know". | Printing the raw model output (`ai_runs.output`) during the first real calls. | Accept `S10`, `[S10]`, `Section 10` only; still refuse titles, bare numbers and unknown sections (tests added). |
+| G2 | The configured model, gemini-3.8-flash, was not usable: 503 "high demand" and 504 after about 45 s on most calls (gemini-3.7-flash too). | The first real call failed; a probe of every model on the key showed 3.6 and 3.5 answering correctly. | Model fallback chain, circuit breaker, timeout 45 s. |
+| G3 | Not a model error but the same effect: the free tier's 20 requests per day per model ran out mid-evaluation, and the app kept waiting and retrying for a reset 17 hours away. | Reading the `QuotaFailure` detail in Google's 429 reply. | Daily-quota replies skip the model until the reset and answer at once with a clear message; README recommends a billed key. |
+| 12 | (Claude Code) The first version of the retry logic waited 30 s on a rate-limited model even when another model could answer immediately. | Watching the eval log during the real run. | A rate-limited model is skipped straight away when a fallback exists. |

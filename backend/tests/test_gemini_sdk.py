@@ -55,14 +55,27 @@ class FakeGemini:
             "code": 429, "message": "Resource has been exhausted", "status": "RESOURCE_EXHAUSTED",
             "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay}]}}))
 
+    def daily_quota(self, delay: str = "62894s"):
+        """The exact shape Google returned for the free tier's 20 requests per day per model."""
+        self.replies.append((429, {"error": {
+            "code": 429, "status": "RESOURCE_EXHAUSTED",
+            "message": "You exceeded your current quota, please check your plan and billing details.",
+            "details": [
+                {"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [{
+                    "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+                    "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier", "quotaValue": "20"}]},
+                {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay}]}}))
+
 
 @pytest.fixture
 def gemini(monkeypatch):
+    monkeypatch.setattr(llm, "OVERLOAD_BACKOFF_SECONDS", (0.0,))
     fake = FakeGemini()
     settings = get_settings()
     monkeypatch.setattr(settings, "gemini_api_key", "test-key")
     monkeypatch.setattr(settings, "gemini_base_url", fake.url)
     monkeypatch.setattr(settings, "gemini_timeout_seconds", 10)
+    monkeypatch.setattr(settings, "gemini_fallback_models", "")
     monkeypatch.setattr(llm, "_client", None)
     yield fake
     fake.server.shutdown()
@@ -155,3 +168,101 @@ def test_resume_screening_through_the_real_sdk(as_, db, docs, gemini):  # noqa: 
     assert "Python" in cells[0]["quotes"][0]["text"]
     sent = gemini.requests[-1]["body"]["contents"][0]["parts"][0]["text"]
     assert "R1: Strong programming skills in Python" in sent and "<resume>" in sent
+
+
+def overloaded(fake):
+    fake.replies.append((503, {"error": {"code": 503, "status": "UNAVAILABLE",
+                                         "message": "This model is currently experiencing high demand."}}))
+
+
+def test_overloaded_model_is_retried_then_succeeds(as_, db, docs, gemini):  # noqa: F811
+    """Seen with the real key: random 503 'high demand' replies. One quick retry absorbs a blip."""
+    s = section(db, "Notice")
+    overloaded(gemini)
+    gemini.answer({"answerable": True, "answer": "10 days.", "section_id": s.id,
+                   "line_numbers": [min(s.line_numbers)], "personal_record_question": False})
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "How much notice is needed?"})
+    assert r.status_code == 200 and r.json()["answerable"] is True
+    assert len(gemini.requests) == 2
+
+
+def test_overload_that_does_not_clear_says_busy(as_, docs, gemini):  # noqa: F811
+    overloaded(gemini)
+    overloaded(gemini)
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "How much notice is needed?"})
+    assert r.status_code == 503 and r.json()["detail"] == "The AI service is busy, try again in a minute."
+    assert len(gemini.requests) == 2
+
+
+def test_overloaded_primary_falls_back_to_the_next_model(as_, db, docs, gemini, monkeypatch):  # noqa: F811
+    """What happened with the real key: 3.8 overloaded, 3.6/3.5 answering."""
+    monkeypatch.setattr(get_settings(), "gemini_fallback_models", "backup-model")
+    s = section(db, "Bereavement Leave")
+    overloaded(gemini)
+    overloaded(gemini)
+    gemini.answer({"answerable": True, "answer": "Three days.", "section_id": s.id,
+                   "line_numbers": [min(s.line_numbers)], "personal_record_question": False})
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "How long is bereavement leave?"})
+    assert r.status_code == 200 and r.json()["model"] == "backup-model"
+    assert [q["path"].split("/models/")[1] for q in gemini.requests] == [
+        f"{get_settings().gemini_model}:generateContent"] * 2 + ["backup-model:generateContent"]
+    from app.models import AIRun
+    assert db.query(AIRun).filter_by(feature="policy", status="ok").one().model == "backup-model"
+
+
+def test_timeout_moves_to_the_next_model_without_waiting(as_, db, docs, gemini, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(get_settings(), "gemini_fallback_models", "backup-model")
+    s = section(db, "Jury Duty")
+    gemini.replies.append((504, {"error": {"code": 504, "status": "DEADLINE_EXCEEDED",
+                                           "message": "Deadline expired before operation could complete."}}))
+    gemini.answer({"answerable": True, "answer": "Ten days.", "section_id": s.id,
+                   "line_numbers": [min(s.line_numbers)], "personal_record_question": False})
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "Jury duty days?"})
+    assert r.status_code == 200 and len(gemini.requests) == 2
+
+
+
+def test_failed_model_is_skipped_for_the_next_question(as_, db, docs, gemini, monkeypatch):  # noqa: F811
+    """Measured with the real key: without this every question waited ~45 s on the overloaded model."""
+    monkeypatch.setattr(get_settings(), "gemini_fallback_models", "backup-model")
+    s = section(db, "Holidays")
+    good = {"answerable": True, "answer": "A substitute day.", "section_id": s.id,
+            "line_numbers": [min(s.line_numbers)], "personal_record_question": False}
+    gemini.replies.append((504, {"error": {"code": 504, "status": "DEADLINE_EXCEEDED", "message": "Deadline"}}))
+    gemini.answer(good)
+    assert as_("emp").post("/api/ai/policy/ask", json={"question": "Working on a holiday?"}).status_code == 200
+    gemini.answer(good)
+    assert as_("emp").post("/api/ai/policy/ask", json={"question": "Work on holidays?"}).status_code == 200
+    paths = [q["path"].split("/models/")[1].split(":")[0] for q in gemini.requests]
+    assert paths == [get_settings().gemini_model, "backup-model", "backup-model"]
+
+
+
+def test_rate_limit_moves_to_next_model_without_waiting(as_, db, docs, gemini, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(get_settings(), "gemini_fallback_models", "backup-model")
+    s = section(db, "Notice")
+    gemini.rate_limit("30s")
+    gemini.answer({"answerable": True, "answer": "10 days.", "section_id": s.id,
+                   "line_numbers": [min(s.line_numbers)], "personal_record_question": False})
+    import time as _t
+    started = _t.monotonic()
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "Notice needed?"})
+    assert r.status_code == 200 and r.json()["model"] == "backup-model"
+    assert _t.monotonic() - started < 10  # did not sit out the 30 s
+
+
+
+def test_daily_quota_message_and_no_more_calls(as_, docs, gemini, monkeypatch):  # noqa: F811
+    """Hit for real on the free tier (20 requests per day per model): no pointless waits or retries."""
+    monkeypatch.setattr(get_settings(), "gemini_fallback_models", "backup-model")
+    gemini.daily_quota()
+    gemini.daily_quota()
+    import time as _t
+    started = _t.monotonic()
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "Notice needed?"})
+    assert r.status_code == 503 and "daily free-tier limit has been used up" in r.json()["detail"]
+    assert "17 hours" in r.json()["detail"]
+    assert len(gemini.requests) == 2 and _t.monotonic() - started < 10
+    # The next question is refused at once without calling Google at all.
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "Another question?"})
+    assert r.status_code == 503 and len(gemini.requests) == 2

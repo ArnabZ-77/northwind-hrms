@@ -53,6 +53,17 @@ def engine():
 
 
 @pytest.fixture(autouse=True)
+def no_real_ai(monkeypatch):
+    """Tests never reach the real Gemini API, even when .env holds a real key."""
+    from app.ai import llm
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "")
+    monkeypatch.setattr(get_settings(), "gemini_base_url", "")
+    monkeypatch.setattr(llm, "_client", None)
+    llm.reset_cooldowns()
+
+
+@pytest.fixture(autouse=True)
 def clean(engine):
     ratelimit.reset_all()
     with engine.begin() as conn:

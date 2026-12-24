@@ -36,11 +36,13 @@ The full table is in the README; conflicts between the brief and the supplied fi
    laid-out CSV through the real admin screen and reading the change list; fixed so missing columns
    keep the current value, with a regression test.
 
-More, with commits, in `docs/ai-log.md`.
+Gemini itself also got something wrong in the first real run: 4 of 7 correct answers named their section
+"[S10]" instead of "S10", which the citation check would have turned into "I don't know"; now accepted
+in that exact form only. More, with commits, in `docs/ai-log.md` and `backend/evals/results.md`.
 
 ## With one more week
 
-- Run the AI eval set with a real key, record both scores, and tune the prompts on the mismatches.
+- Finish the AI eval set on a billed key (7/7 so far), and tune the prompts on any mismatches.
 - A team leave calendar for managers, and email notices for requests and decisions.
 - Half-day leave, and attendance on holidays for people who worked them.
 - Deploy to Render + Neon with a nightly demo reset, and move the rate limiter to the database.

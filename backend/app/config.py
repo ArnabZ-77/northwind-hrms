@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/northwind"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
-    gemini_timeout_seconds: int = 60
+    # Tried in order when a model is overloaded, timing out or missing (see app/ai/llm.py).
+    gemini_fallback_models: str = "gemini-3.6-flash,gemini-3.5-flash"
+    gemini_timeout_seconds: int = 45
     gemini_base_url: str = ""  # tests only: point the real SDK at a local stand-in server
     seed_password: str = "Northwind@123"
     seed_dir: Path = REPO_DIR / "seed"

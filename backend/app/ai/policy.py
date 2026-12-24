@@ -21,6 +21,7 @@ from app.errors import NotFound
 from app.models import AIRun, Document, DocumentKind, Employee
 
 PROMPT_VERSION = "policy-v1"
+SECTION_ID = re.compile(r"(?:section\s*|s)(\d+)", re.I)
 IDK = "I don't know"
 
 SYSTEM = """You answer employee questions about one company policy document.
@@ -75,10 +76,14 @@ def validate(raw: PolicyAnswer, stored_text: str, question: str) -> dict:
 
     if not raw.answerable:
         return idk("The policy does not cover this.")
-    section = next((s for s in documents.sections(stored_text) if s.id == raw.section_id.strip()), None)
+    # Models sometimes write "[S10]" or "Section 10" for S10; accept those spellings and nothing looser.
+    m = SECTION_ID.search(raw.section_id or "")
+    section_id = f"S{int(m.group(1))}" if m else ""
+    section = next((s for s in documents.sections(stored_text) if s.id == section_id), None)
     if section is None:
         return idk(f"The AI cited a section ({raw.section_id!r}) that does not exist, so the answer was withheld.")
-    cited = sorted(set(raw.line_numbers))
+    # Citing the section's own heading line as well as its text is harmless; drop the heading.
+    cited = sorted(set(raw.line_numbers) - {section.heading_line})
     if not cited:
         return idk("The AI gave no supporting lines, so the answer was withheld.")
     outside = [n for n in cited if n not in section.line_numbers]
@@ -103,11 +108,12 @@ def ask(db: Session, user: Employee, question: str) -> dict:
     if not llm.is_enabled():
         raise llm.AIDisabled(llm.DISABLED_MESSAGE)
     model = llm.model_name()
-    key = cache_key(model, doc.sha256, question)
+    key = cache_key(model, doc.sha256, question)  # configured chain, so a fallback answer is reused too
     hit = db.scalar(select(AIRun).where(AIRun.feature == "policy", AIRun.input_hash == key, AIRun.status == "ok")
                     .order_by(AIRun.id.desc()).limit(1))
     if hit is not None:
         raw, cached, latency = PolicyAnswer.model_validate(hit.output["raw"]), True, 0
+        model = hit.model
     else:
         user_msg = (f'<policy title="{doc.title}">\n{documents.render_policy_for_prompt(doc.text)}\n</policy>\n\n'
                     f"<question>\n{question}\n</question>")
@@ -115,12 +121,13 @@ def ask(db: Session, user: Employee, question: str) -> dict:
         try:
             raw = llm.generate_json(SYSTEM, user_msg, PolicyAnswer)
         except llm.AIError as e:
-            db.add(AIRun(feature="policy", input_hash=key, model=model, prompt_version=PROMPT_VERSION,
+            db.add(AIRun(feature="policy", input_hash=key, model=llm.model_name(), prompt_version=PROMPT_VERSION,
                          input_summary=question[:500], status="busy" if isinstance(e, llm.AIBusy) else "error",
                          error=e.message, latency_ms=int((time.monotonic() - started) * 1000), actor_id=user.id))
             db.commit()
             raise
         latency, cached = int((time.monotonic() - started) * 1000), False
+        model = llm.model_used()
     result = validate(raw, doc.text, question)
     if hit is None:
         db.add(AIRun(feature="policy", input_hash=key, model=model, prompt_version=PROMPT_VERSION,

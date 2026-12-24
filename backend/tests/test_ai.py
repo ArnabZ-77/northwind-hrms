@@ -158,3 +158,32 @@ def test_policy_questions_are_rate_limited_per_person(as_, db, docs, key_on, mon
     r = as_("emp").post("/api/ai/policy/ask", json={"question": "One more?"})
     assert r.status_code == 429
     assert as_("emp2").post("/api/ai/policy/ask", json={"question": "One more?"}).status_code == 200
+
+
+
+@pytest.mark.parametrize("written", ["S10", "[S10]", "Section 10", "s10"])
+def test_section_id_spellings_seen_from_gemini_are_accepted(db, docs, written):
+    """gemini-3.6-flash returned "[S10]" for S10 in real testing; that must not turn a correct answer into I don't know."""
+    doc = policy.active_policy(db)
+    s = section(db, "Bereavement Leave")
+    assert s.id == "S10"
+    raw = policy.PolicyAnswer(answerable=True, answer="Three days.", section_id=written,
+                              line_numbers=[min(s.line_numbers)], personal_record_question=False)
+    assert policy.validate(raw, doc.text, "q")["answerable"] is True
+
+
+@pytest.mark.parametrize("written", ["Bereavement Leave", "S99", "", "10"])
+def test_section_ids_that_name_no_real_section_are_refused(db, docs, written):
+    doc = policy.active_policy(db)
+    raw = policy.PolicyAnswer(answerable=True, answer="Three days.", section_id=written, line_numbers=[78],
+                              personal_record_question=False)
+    assert policy.validate(raw, doc.text, "q")["answer"] == policy.IDK
+
+
+def test_citing_the_heading_line_too_is_tolerated(db, docs):
+    doc = policy.active_policy(db)
+    s = section(db, "Jury Duty")
+    raw = policy.PolicyAnswer(answerable=True, answer="Ten days.", section_id=s.id,
+                              line_numbers=[s.heading_line, min(s.line_numbers)], personal_record_question=False)
+    out = policy.validate(raw, doc.text, "q")
+    assert out["answerable"] is True and [q["line"] for q in out["quotes"]] == [min(s.line_numbers)]

@@ -172,11 +172,20 @@ changed by the server to "Not shown in resume". There is no AI score or ranking;
 is a count.
 
 **No key, failures and cost.** No key: banner, disabled inputs, API returns 503, rest of the app
-unaffected. Rate limited: one retry after the wait Google asks for (capped at 20 s), then "The AI
-service is busy, try again in a minute". Bad key or model name: a plain error on the AI page only.
+unaffected. The model is a chain: `GEMINI_MODEL` (gemini-3.8-flash) then `GEMINI_FALLBACK_MODELS`
+(gemini-3.6-flash, gemini-3.5-flash). An overloaded, rate-limited, timing-out or missing model gets at
+most one quick retry, then the next model answers, and a circuit breaker skips the failing model for
+5 minutes. When every model has used its daily quota the reply is immediate ("The AI's daily free-tier
+limit has been used up. It resets in about N hours...") and no call is made. Bad key: a plain error on
+the AI page only.
 Same question again: the cached answer, keyed on question, document, model and prompt version (table
 `ai_runs`, which also keeps every raw model output as evidence). Per-person limits: 20 policy questions
 per 5 minutes, 6 screening runs per 10 minutes.
+
+**Use a billed key for the review.** Gemini's free tier allows only 20 requests per day per model,
+measured when testing this app. A reviewer's 10 questions plus resume screening need about 16 calls,
+the fallback chain triples the allowance and repeated questions are cached, but a busy day can still
+run out. Turning on billing with a low spend cap removes the limit for a few cents.
 
 ### Measured results
 
@@ -188,10 +197,11 @@ filled in by hand before running the model, with its judgement calls written dow
 cd backend && uv run python -m evals.run_evals     # needs GEMINI_API_KEY and a seeded database
 ```
 
-**Not run yet:** no Gemini key was available while this was built, so no model scores are claimed
-here. What *is* verified without a key: the real SDK builds a valid request and our code parses its
-reply, retries a 429 and reports failures cleanly (`tests/test_gemini_sdk.py`). Run the command above and paste the two scores into this section. Every mismatch is material
-for `docs/ai-log.md`.
+**Policy assistant: 7 of 7 correct so far**, with the right section and lines each time, plus 4/4
+"not in the policy" questions correctly refused in direct probes. The free tier's daily quota stopped
+the run after question 7; questions 8–20 and the resume grid are still to run. Full table, models and
+the mistakes Gemini made: [`backend/evals/results.md`](backend/evals/results.md). Run the command again
+after the quota resets; finished answers are cached, so it continues where it stopped.
 
 ## Seed data and what was found in it
 
@@ -218,7 +228,7 @@ Replace any of them from Data import, or swap the files in `seed/` before the fi
 
 ## Tests
 
-93 automated tests run against real PostgreSQL (the overlap guard and row locks cannot be tested on
+109 automated tests run against real PostgreSQL (the overlap guard and row locks cannot be tested on
 SQLite), in GitHub Actions on every push.
 
 ```bash
@@ -233,10 +243,10 @@ uv run pytest            # set TEST_DATABASE_URL; that database is wiped
 | Access (12) | Employee opens or edits another record: 403; missing ID same 403; role escalation 422; deactivated session 401 with history kept; login rate limit |
 | Attendance and dashboard (7) | Own-today rule, no future/weekend/holiday/pre-joining marks, "not marked" counted separately |
 | Import (10) | Seed file clean, row-numbered errors, loops, merge, replace, flexible headers, round trip, missing columns left alone |
-| AI without a key (12) | No-key 503, citation outside the section, invented section, exact "I don't know", cache, busy message, screening override, per-person limit |
-| Real Gemini SDK (7) | The actual `google-genai` client against a local server that speaks Gemini's wire format: request shape (system prompt, JSON mode, schema, temperature 0), reply parsing, one retry on 429 then "busy", bad key, malformed reply, resume screening |
+| AI without a key (21) | No-key 503, citation outside the section, invented section, exact "I don't know", cache, busy message, screening override, per-person limit |
+| Real Gemini SDK (14) | The actual `google-genai` client against a local server that speaks Gemini's wire format: request shape (system prompt, JSON mode, schema, temperature 0), reply parsing, 429/503/504 handling, fallback to the next model, circuit breaker, the exact daily-quota reply Google sends, bad key, malformed reply, resume screening |
 
-Last run: **93 passed** (Windows, Python 3.13, PostgreSQL 18).
+Last run: **109 passed** (Windows, Python 3.13, PostgreSQL 18).
 
 ## Security
 
@@ -287,7 +297,7 @@ Set `DATABASE_URL` in `.env` at the repo root. `npm run build` writes the UI int
 backend/app/        main.py  auth.py  permissions.py  models.py  clock.py  ratelimit.py
                     leave/ employees/ attendance/ dashboard/ admin/ (Excel import) ai/ (llm.py is the only Gemini file)
 backend/alembic/    migration, including the overlap guard
-backend/tests/      93 tests        backend/evals/  AI eval set and runner
+backend/tests/      109 tests        backend/evals/  AI eval set and runner
 frontend/src/       pages/ components/ api/ lib/
 seed/               starting data    docs/  decisions.md  ai-log.md  note.md
 ```

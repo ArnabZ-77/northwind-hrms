@@ -11,6 +11,7 @@ There is deliberately no AI score or ranking; "6 of 9 supported" is a count.
 
 import hashlib
 import json
+import re
 import time
 
 from pydantic import BaseModel, Field
@@ -23,6 +24,7 @@ from app.models import AIRun, Document, DocumentKind, Employee, ScreeningRequire
 
 REQ_PROMPT_VERSION = "jd-req-v1"
 SCREEN_PROMPT_VERSION = "screen-v1"
+REQ_ID = re.compile(r"r\s*(\d+)", re.I)
 
 REQ_SYSTEM = """Extract the candidate requirements from the job description between the <job_description> tags.
 - One requirement per item, short and checkable against a resume, keeping the job description's own wording and numbers (for example "3+ years of professional software development experience").
@@ -109,7 +111,7 @@ def extract_requirements(db: Session, user: Employee) -> list[ScreeningRequireme
                      latency_ms=int((time.monotonic() - started) * 1000), actor_id=user.id))
         db.commit()
         raise
-    db.add(AIRun(feature="jd_requirements", input_hash=key, model=llm.model_name(), prompt_version=REQ_PROMPT_VERSION,
+    db.add(AIRun(feature="jd_requirements", input_hash=key, model=llm.model_used(), prompt_version=REQ_PROMPT_VERSION,
                  input_summary=jd.title, status="ok", output=out.model_dump(),
                  latency_ms=int((time.monotonic() - started) * 1000), actor_id=user.id))
     return save_requirements(db, jd, out.requirements, "AI")
@@ -124,7 +126,9 @@ def validate(raw: ScreenResult, resume_text: str, reqs: list[ScreeningRequiremen
     lines = {ln.n: ln.text for ln in documents.numbered_lines(resume_text)}
     by_id = {}
     for r in raw.results:
-        by_id.setdefault(r.requirement_id.strip().upper(), r)
+        m = REQ_ID.search(r.requirement_id or "")  # "[R1]" and "R1" both mean R1
+        if m:
+            by_id.setdefault(f"R{int(m.group(1))}", r)
     cells = []
     for i, req in enumerate(reqs, start=1):
         r = by_id.get(f"R{i}")
@@ -170,7 +174,7 @@ def screen_one(db: Session, user: Employee, resume: Document, reqs: list[Screeni
                      error=e.message, latency_ms=int((time.monotonic() - started) * 1000), actor_id=user.id))
         db.commit()
         raise
-    db.add(AIRun(feature="resume_screen", input_hash=key, model=model, prompt_version=SCREEN_PROMPT_VERSION,
+    db.add(AIRun(feature="resume_screen", input_hash=key, model=llm.model_used(), prompt_version=SCREEN_PROMPT_VERSION,
                  input_summary=resume.title, status="ok", output=out.model_dump(),
                  latency_ms=int((time.monotonic() - started) * 1000), actor_id=user.id))
     db.commit()

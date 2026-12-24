@@ -28,14 +28,23 @@ def run_policy(db, user) -> dict:
     spec = json.loads((HERE / "policy_questions.json").read_text(encoding="utf-8"))
     rows, correct = [], 0
     for q in spec["questions"]:
+        a, error = None, None
         for attempt in range(3):
             try:
                 a = policy.ask(db, user, q["question"])
                 break
-            except llm.AIBusy:
-                time.sleep(30)
-        else:
-            rows.append({"id": q["id"], "ok": False, "error": "rate limited"})
+            except llm.AIError as e:
+                error = e.message
+                if "daily" in error:
+                    break
+                time.sleep(20)
+        if a is None:
+            rows.append({"id": q["id"], "kind": q["kind"], "ok": False, "question": q["question"], "error": error})
+            print(f"ERROR #{q['id']:>2} {q['question']} -> {error}")
+            if error and "daily" in error:
+                print("\nStopped: the API key's daily quota is used up. Answers so far are cached, so a re-run "
+                      "after the reset only spends calls on the remaining questions.")
+                break
             continue
         text = a["answer"]
         if q["kind"] == "answerable":
@@ -49,12 +58,16 @@ def run_policy(db, user) -> dict:
                 ok = ok and text == policy.IDK
         correct += ok
         rows.append({"id": q["id"], "kind": q["kind"], "ok": ok, "question": q["question"], "answer": text,
+                     "model": a["model"], "latency_ms": a["latency_ms"],
                      "section": a["section"]["title"] if a["section"] else None,
                      "lines": [x["line"] for x in a["quotes"]], "server_note": a["reason"]})
-        print(f"{'PASS' if ok else 'FAIL'} #{q['id']:>2} [{q['kind']}] {q['question']}\n      -> {text[:140]}"
-              + (f" [{rows[-1]['section']}]" if rows[-1]["section"] else ""))
-    print(f"\nPolicy assistant: {correct}/{len(spec['questions'])} correct")
-    return {"score": f"{correct}/{len(spec['questions'])}", "rows": rows}
+        print(f"{'PASS' if ok else 'FAIL'} #{q['id']:>2} [{q['kind']}] {q['question']}\n      -> {text[:160]}"
+              + (f" [{rows[-1]['section']} L{rows[-1]['lines']}]" if rows[-1]["section"] else "")
+              + f" ({a['model']}, {a['latency_ms'] / 1000:.0f}s{', ' + a['reason'] if a['reason'] and not a['answerable'] else ''})")
+    answered = [r for r in rows if "error" not in r]
+    print(f"\nPolicy assistant: {correct}/{len(answered)} correct of the questions answered "
+          f"({len(answered)} of {len(spec['questions'])} answered)")
+    return {"score": f"{correct}/{len(answered)}", "answered": len(answered), "total": len(spec["questions"]), "rows": rows}
 
 
 def run_resumes(db, user) -> dict:
@@ -69,8 +82,19 @@ def run_resumes(db, user) -> dict:
         if doc is None:
             print(f"skip {filename}: not loaded")
             continue
-        screening.screen_one(db, user, doc, reqs)
+        for attempt in range(3):
+            try:
+                screening.screen_one(db, user, doc, reqs)
+                break
+            except llm.AIError as e:
+                print(f"  {filename}: {e.message}")
+                if "daily" in e.message:
+                    break
+                time.sleep(20)
         run = screening.cached_run(db, screening.screen_key(doc, reqs, llm.model_name()))
+        if run is None:
+            print(f"{filename}: no result after retries")
+            continue
         cells = screening.validate(screening.ScreenResult.model_validate(run.output), doc.text, reqs)
         got = [c["status"] == "supported" for c in cells]
         mism = [i + 1 for i, (g, e) in enumerate(zip(got, expected)) if g != e]
