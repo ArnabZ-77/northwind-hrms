@@ -1,0 +1,36 @@
+{
+  "note": "Filled in by hand from the extracted resume text BEFORE running the model. true = the resume has a line that shows it. Judgement calls are listed under notes. Requirements are the JD's own list, fixed here so the eval does not depend on the extraction step.",
+  "requirements": [
+    "Bachelor's degree in Computer Science, Computer Engineering or a related field",
+    "3+ years of professional software development experience",
+    "Strong programming skills in Python",
+    "Experience designing and building REST APIs",
+    "Hands-on experience with a relational database such as PostgreSQL or MySQL, including writing SQL",
+    "Experience writing automated tests (unit or integration tests)",
+    "Experience deploying applications on a cloud platform such as AWS, GCP or Azure",
+    "Working knowledge of Git or another version control system",
+    "(Nice to have) Experience with Docker or other container tools",
+    "(Nice to have) Experience with CI/CD tools such as Jenkins or GitHub Actions",
+    "(Nice to have) Frontend experience with React or another JavaScript framework",
+    "(Nice to have) Experience leading a small team or mentoring other engineers"
+  ],
+  "candidates": {
+    "sarah_chen.pdf":                 [true,  false, true,  true,  true,  true,  true,  true,  true,  true,  true,  true],
+    "sw_engineer_ncsu.pdf":           [true,  false, true,  false, true,  true,  true,  true,  false, true,  true,  false],
+    "john_johnson.pdf":               [true,  false, false, false, true,  false, false, true,  false, false, false, true],
+    "mary_reavis.pdf":                [true,  true,  true,  true,  true,  false, false, true,  false, false, false, false],
+    "electrical_sample_portland.pdf": [true,  false, true,  false, false, false, false, false, false, false, false, false]
+  },
+  "notes": [
+    "R1 Portland: Electrical Engineering counted as a related field (judgement).",
+    "R2: every university sample uses 20XX placeholder dates, so years cannot be checked. John Johnson's profile claims '5+ years' but his roles are dated 20xx, so it is not shown by dated roles. Mary Reavis: Jun 2020 - Dec 2022 plus Jan 2023 - present is over 3 years.",
+    "R3: a language in a skills list counts as knowing it (Sarah, Portland, Mary's 'Python, Node.js, and Java 90%').",
+    "R4 NC State: 'REST' only appears in a skills list; the requirement is about doing the work, so not shown.",
+    "R5 John Johnson: SQL and PL/SQL listed plus a 'database import' role; counted (judgement).",
+    "R6 Mary Reavis: 'Participated in code reviews and testing processes' is not automated testing.",
+    "R7 Mary Reavis: 'AWS Certified Developer' is a certificate, not evidence of deploying (judgement). NC State: 'end-to-end deployment of cloud applications' counted.",
+    "R8 Portland: the only GitHub mention is the template text 'GitHub (actually link if using)', a placeholder, not evidence.",
+    "R11 NC State: hackathon app built with Cordova/JavaScript counted as another JavaScript framework (judgement).",
+    "R12 Portland: mentoring a high school robotics team is not mentoring engineers (judgement)."
+  ]
+}

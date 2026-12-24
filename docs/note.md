@@ -1,0 +1,45 @@
+# Northwind HRMS: submission note
+
+## Decisions where the brief was unclear
+
+- **Joining month:** it counts if the person joins on or before the 15th. One cut-off for both leave
+  types; sick leave for joiners is 8 × months left ÷ 12, rounded to the nearest day.
+- **Balance as of today:** a request can only use days already credited, so casual leave booked for
+  September in April can use only April's 4 days. In January most people therefore have 1 casual day;
+  the screen explains this.
+- **Year-end requests:** each day is charged to its own year, and January days are refused until
+  January's credits exist.
+- **Direct reports only:** a manager sees and decides leave for direct reports, not their reports'
+  reports. HR admins decide anything except their own leave.
+
+The full table is in the README; conflicts between the brief and the supplied files are in `docs/decisions.md`.
+
+## AI tools used
+
+- **Claude Code (Claude Opus 5.5):** wrote the code, tests, seed generator and docs from the
+  implementation plan, ran the tests, drove a headless browser to check every screen, and ran the
+  security scans (gitleaks, osv-scanner, semgrep).
+- **Implementation plan** (written with an AI assistant before coding) set the stack, data model,
+  leave formula and test list.
+- **Design guidance** from the `frontend-design` (anthropics/skills) and Impeccable skill texts, read
+  and applied by hand; shadcn/ui for components.
+- **Gemini** (`gemini-3.8-flash`) inside the app, for the policy assistant and resume screening only.
+
+## Two things the AI got wrong, and how they were caught
+
+1. **It would have broken the "3+ years" check.** The first plan used pypdf, which put one resume's
+   job dates far from its job titles and split words like "Engineer ing". Caught by printing and reading
+   every extracted resume before writing any prompt; fixed by switching to pdfplumber.
+2. **Its security header broke the page it was protecting.** The Content-Security-Policy it wrote
+   blocked a font inlined by the component library. Caught from console errors while screenshotting
+   each page as each role; fixed by allowing `data:` fonts only.
+
+More, with commits, in `docs/ai-log.md`.
+
+## With one more week
+
+- Run the AI eval set with a real key, record both scores, and tune the prompts on the mismatches.
+- A team leave calendar for managers, and email notices for requests and decisions.
+- Half-day leave, and attendance on holidays for people who worked them.
+- Deploy to Render + Neon with a nightly demo reset, and move the rate limiter to the database.
+- A larger AI test set, including scanned PDFs and resumes that try to instruct the model.
