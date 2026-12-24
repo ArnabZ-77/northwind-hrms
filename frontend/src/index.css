@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/hanken-grotesk";
+
+/*
+  Northwind HRMS tokens.
+  Palette: petrol rail #12384A, cool ground #F3F6F7, ink #1B2A33, teal action #0E7C7B.
+  State colours carry meaning only: present / absent / half-day / holiday / leave.
+  Light theme only: the portal is used at office desks in daylight.
+*/
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-active: var(--rail-active);
+
+  --color-present: var(--present);
+  --color-present-soft: var(--present-soft);
+  --color-absent: var(--absent);
+  --color-absent-soft: var(--absent-soft);
+  --color-halfday: var(--halfday);
+  --color-halfday-soft: var(--halfday-soft);
+  --color-holiday: var(--holiday);
+  --color-holiday-soft: var(--holiday-soft);
+  --color-leave: var(--leave);
+  --color-leave-soft: var(--leave-soft);
+  --color-weekend: var(--weekend);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  --background: #f3f6f7;
+  --foreground: #1b2a33;
+  --card: #ffffff;
+  --card-foreground: #1b2a33;
+  --popover: #ffffff;
+  --popover-foreground: #1b2a33;
+  --primary: #0e7c7b;
+  --primary-foreground: #ffffff;
+  --secondary: #e3ecee;
+  --secondary-foreground: #12384a;
+  --muted: #e9eff1;
+  --muted-foreground: #52646e;
+  --accent: #e1f0ef;
+  --accent-foreground: #0b5d5c;
+  --destructive: #b4232f;
+  --border: #d5dfe3;
+  --input: #c3d0d5;
+  --ring: #0e7c7b;
+  --radius: 0.5rem;
+
+  --rail: #12384a;
+  --rail-foreground: #e8f1f3;
+  --rail-muted: #9db7c1;
+  --rail-active: #1d5068;
+
+  --present: #23744a;
+  --present-soft: #ddf0e5;
+  --absent: #b4232f;
+  --absent-soft: #f8e1e3;
+  --halfday: #9a6206;
+  --halfday-soft: #fbedd3;
+  --holiday: #5b4a8b;
+  --holiday-soft: #ebe6f6;
+  --leave: #0e7c7b;
+  --leave-soft: #d9efee;
+  --weekend: #e4eaec;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "ss01";
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  ::selection {
+    background: #b9e2e0;
+    color: #12384a;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Weekend cells in the day strip: a quiet diagonal hatch, so "not a working day" reads without colour alone. */
+@utility hatch {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(18 56 74 / 0.09) 4px 5px);
+}
