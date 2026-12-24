@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# local dev database cluster
+.localdb/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# node / build
+node_modules/
+frontend/dist/
+backend/static/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
