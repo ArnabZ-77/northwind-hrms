@@ -1,0 +1,33 @@
+# Local run:  docker compose up --build   then open http://localhost:8000
+# The AI key is optional: put GEMINI_API_KEY in a .env file next to this one.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      # Local-only credentials for a database that is not exposed outside Docker.
+      POSTGRES_USER: northwind
+      POSTGRES_PASSWORD: northwind
+      POSTGRES_DB: northwind
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U northwind -d northwind"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://northwind:northwind@db:5432/northwind
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
