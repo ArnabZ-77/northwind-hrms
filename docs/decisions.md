@@ -30,6 +30,9 @@ the brief, then the files, then the plan.
 - **Documents live in Postgres.** The free hosting disk is wiped on restart.
 - **Demo date override (`HRMS_TODAY`).** Lets reviewers see 2027 behaviour before 2027. It changes
   only the business date used by the rules, never timestamps.
+- **A second AI provider (Grok).** Gemini's free tier ran out mid-testing (20 requests per day per
+  model, shared by every key in the project). Grok sits in the same model chain, so the assistant keeps
+  working when one provider is out; the citation checks are the same whichever model answers.
 - **No vector database.** The policy is 4 pages; sending all of it removes retrieval as a failure
   mode. Reconsider above about 30 pages.
 - **Rate limiter in memory.** Correct for one container; a second instance needs a shared store.

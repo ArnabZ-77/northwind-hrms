@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     gemini_fallback_models: str = "gemini-3.6-flash,gemini-3.5-flash"
     gemini_timeout_seconds: int = 45
     gemini_base_url: str = ""  # tests only: point the real SDK at a local stand-in server
+    # Grok (xAI), the second provider. Leave the key empty to use Gemini only.
+    xai_api_key: str = ""
+    xai_base_url: str = "https://api.grok.com/v1"
+    grok_model: str = "grok-4.3"
+    grok_fallback_models: str = ""
+    # Which provider is tried first; a provider without a key is skipped.
+    ai_provider_order: str = "gemini,grok"
     seed_password: str = "Northwind@123"
     seed_dir: Path = REPO_DIR / "seed"
     static_dir: Path = BACKEND_DIR / "static"
@@ -51,7 +58,7 @@ class Settings(BaseSettings):
     def _empty_date(cls, v):
         return None if v in ("", None) else v
 
-    @field_validator("gemini_api_key")
+    @field_validator("gemini_api_key", "xai_api_key")
     @classmethod
     def _strip_key(cls, v: str) -> str:
         return v.strip()

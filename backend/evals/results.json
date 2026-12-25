@@ -1,0 +1,120 @@
+{
+  "model": "gemini-3.8-flash",
+  "policy": {
+    "score": "7/7",
+    "answered": 7,
+    "total": 20,
+    "rows": [
+      {
+        "id": 1,
+        "kind": "answerable",
+        "ok": true,
+        "question": "How much advance notice do I need to give before a leave of absence?",
+        "answer": "An advance notice of 10 days is required when foreseeable or as soon as the need for the leave is known. When it is not possible to provide advance notice, notice is required on or as soon after the first day of absence as is practically possible.",
+        "model": "gemini-3.6-flash",
+        "latency_ms": 0,
+        "section": "Notice",
+        "lines": [
+          14,
+          15
+        ],
+        "server_note": null
+      },
+      {
+        "id": 2,
+        "kind": "answerable",
+        "ok": true,
+        "question": "Does every leave have to be approved by management?",
+        "answer": "Yes, all leaves must be approved by management.",
+        "model": "gemini-3.6-flash",
+        "latency_ms": 0,
+        "section": "Notice",
+        "lines": [
+          18
+        ],
+        "server_note": null
+      },
+      {
+        "id": 3,
+        "kind": "answerable",
+        "ok": true,
+        "question": "What is the longest continuous leave I can normally ask for?",
+        "answer": "Normally, an employee will not be able to request a leave of more than two (2) continuous weeks, though management may make exceptions under certain circumstances.",
+        "model": "gemini-3.6-flash",
+        "latency_ms": 0,
+        "section": "Other Conditions",
+        "lines": [
+          27,
+          28
+        ],
+        "server_note": null
+      },
+      {
+        "id": 4,
+        "kind": "answerable",
+        "ok": true,
+        "question": "How many days of bereavement leave do employees get?",
+        "answer": "Employees have up to three (3) days of paid bereavement leave available for use when an immediate family member dies or is expected to die within that time.",
+        "model": "gemini-3.6-flash",
+        "latency_ms": 0,
+        "section": "Bereavement Leave",
+        "lines": [
+          78,
+          79
+        ],
+        "server_note": null
+      },
+      {
+        "id": 5,
+        "kind": "answerable",
+        "ok": true,
+        "question": "Is unused bereavement leave carried over or paid out at the end of the year?",
+        "answer": "Unused bereavement leave is not carried over, nor is it paid out at the end of the year.",
+        "model": "gemini-3.6-flash",
+        "latency_ms": 0,
+        "section": "Bereavement Leave",
+        "lines": [
+          79,
+          80
+        ],
+        "server_note": null
+      },
+      {
+        "id": 6,
+        "kind": "answerable",
+        "ok": true,
+        "question": "How many days of paid leave are there for jury duty?",
+        "answer": "Employees are provided with up to 10 days of paid leave for jury duty responsibilities.",
+        "model": "gemini-3.6-flash",
+        "latency_ms": 0,
+        "section": "Jury Duty",
+        "lines": [
+          83
+        ],
+        "server_note": null
+      },
+      {
+        "id": 7,
+        "kind": "answerable",
+        "ok": true,
+        "question": "What happens if my jury service lasts longer than 10 work days?",
+        "answer": "If an employee's jury service for a legal proceeding lasts more than 10 work days, the company will determine an extension of time to cover the full term of service on a case-by-case basis.",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 0,
+        "section": "Jury Duty",
+        "lines": [
+          86,
+          87
+        ],
+        "server_note": null
+      },
+      {
+        "id": 8,
+        "kind": "answerable",
+        "ok": false,
+        "question": "How many days of personal leave are there, and can they be carried over?",
+        "error": "The AI's daily free-tier limit has been used up. It resets in about 17 hours. An admin can turn on billing for the Gemini API key to remove this limit."
+      }
+    ]
+  }
+}

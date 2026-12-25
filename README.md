@@ -4,8 +4,8 @@ An HR portal for Northwind Labs, a fictional 40-person company: employees, atten
 the exact rules from the brief, a dashboard, a policy assistant that only answers from the policy
 PDF, and resume screening that quotes the supporting line for every requirement.
 
-FastAPI + PostgreSQL + React in one Docker image. Gemini for the two AI features; everything else
-runs without an API key.
+FastAPI + PostgreSQL + React in one Docker image. Gemini (with Grok as an optional second provider)
+for the two AI features; everything else runs without an API key.
 
 ## Run it (three commands)
 
@@ -20,8 +20,8 @@ docker compose up --build
 Open <http://localhost:8000>. The first start migrates the database and loads the seed files; data
 is kept in a Docker volume, so it survives restarts. API docs are at <http://localhost:8000/docs>.
 
-**AI key (optional).** Create `.env` next to `docker-compose.yml` with `GEMINI_API_KEY=...`
-(see `.env.example`) and restart. Without it the app runs normally and the AI pages say
+**AI key (optional).** Create `.env` next to `docker-compose.yml` with `GEMINI_API_KEY=...` and/or
+`XAI_API_KEY=...` for Grok (see `.env.example`) and restart. Without it the app runs normally and the AI pages say
 "AI features are off: no API key set".
 
 **Live site.** Not deployed yet; see [Deploying](#deploying-render--neon) for the steps. The free Render
@@ -150,7 +150,7 @@ Harsh Malhotra 1 Jul, Riya Sen 20 Aug, Manish Tiwari 16 Dec 2026), so the rules 
 
 ## Which parts use an LLM
 
-| LLM (Gemini) | Plain rules (no LLM) |
+| LLM (Gemini or Grok) | Plain rules (no LLM) |
 | --- | --- |
 | Answering policy questions | Balances, credits, overlaps, day counts, approvals, permissions |
 | Extracting requirements from the job description | PDF text extraction, line numbering, section splitting |
@@ -172,8 +172,12 @@ changed by the server to "Not shown in resume". There is no AI score or ranking;
 is a count.
 
 **No key, failures and cost.** No key: banner, disabled inputs, API returns 503, rest of the app
-unaffected. The model is a chain: `GEMINI_MODEL` (gemini-3.8-flash) then `GEMINI_FALLBACK_MODELS`
-(gemini-3.6-flash, gemini-3.5-flash). An overloaded, rate-limited, timing-out or missing model gets at
+unaffected. The model is a chain across two providers, ordered by `AI_PROVIDER_ORDER`
+(default `gemini,grok`): `GEMINI_MODEL` (gemini-3.8-flash), `GEMINI_FALLBACK_MODELS` (gemini-3.6-flash,
+gemini-3.5-flash), then `GROK_MODEL` (grok-4.3, xAI's lower-cost model) if `XAI_API_KEY` is set. Grok
+is called through xAI's documented Responses API (`POST https://api.grok.com/v1/responses` with a strict
+JSON schema); temperature is left unset because xAI does not document it for its reasoning models.
+A provider without a key is skipped, and either key alone turns the AI on. An overloaded, rate-limited, timing-out or missing model gets at
 most one quick retry, then the next model answers, and a circuit breaker skips the failing model for
 5 minutes. When every model has used its daily quota the reply is immediate ("The AI's daily free-tier
 limit has been used up. It resets in about N hours...") and no call is made. Bad key: a plain error on
@@ -228,7 +232,7 @@ Replace any of them from Data import, or swap the files in `seed/` before the fi
 
 ## Tests
 
-109 automated tests run against real PostgreSQL (the overlap guard and row locks cannot be tested on
+118 automated tests run against real PostgreSQL (the overlap guard and row locks cannot be tested on
 SQLite), in GitHub Actions on every push.
 
 ```bash
@@ -244,9 +248,10 @@ uv run pytest            # set TEST_DATABASE_URL; that database is wiped
 | Attendance and dashboard (7) | Own-today rule, no future/weekend/holiday/pre-joining marks, "not marked" counted separately |
 | Import (10) | Seed file clean, row-numbered errors, loops, merge, replace, flexible headers, round trip, missing columns left alone |
 | AI without a key (21) | No-key 503, citation outside the section, invented section, exact "I don't know", cache, busy message, screening override, per-person limit |
+| Grok provider (9) | xAI Responses API request shape (auth header, strict JSON schema with closed objects), reply parsing, Gemini-out-of-quota falls back to Grok, provider order, retry-after, bad key, resume screening |
 | Real Gemini SDK (14) | The actual `google-genai` client against a local server that speaks Gemini's wire format: request shape (system prompt, JSON mode, schema, temperature 0), reply parsing, 429/503/504 handling, fallback to the next model, circuit breaker, the exact daily-quota reply Google sends, bad key, malformed reply, resume screening |
 
-Last run: **109 passed** (Windows, Python 3.13, PostgreSQL 18).
+Last run: **118 passed** (Windows, Python 3.13, PostgreSQL 18).
 
 ## Security
 
@@ -295,9 +300,9 @@ Set `DATABASE_URL` in `.env` at the repo root. `npm run build` writes the UI int
 
 ```
 backend/app/        main.py  auth.py  permissions.py  models.py  clock.py  ratelimit.py
-                    leave/ employees/ attendance/ dashboard/ admin/ (Excel import) ai/ (llm.py is the only Gemini file)
+                    leave/ employees/ attendance/ dashboard/ admin/ (Excel import) ai/ (llm.py is the only file that calls Gemini or Grok)
 backend/alembic/    migration, including the overlap guard
-backend/tests/      109 tests        backend/evals/  AI eval set and runner
+backend/tests/      118 tests        backend/evals/  AI eval set and runner
 frontend/src/       pages/ components/ api/ lib/
 seed/               starting data    docs/  decisions.md  ai-log.md  note.md
 ```

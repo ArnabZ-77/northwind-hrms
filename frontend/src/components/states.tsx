@@ -58,7 +58,7 @@ export function AiOffBanner({ message }: { message?: string | null }) {
       <div>
         <p className="font-medium text-halfday">{message ?? 'AI features are off: no API key set.'}</p>
         <p className="mt-0.5 text-foreground/80">
-          Everything else in the portal works normally. To turn the AI on, set GEMINI_API_KEY on the server and restart.
+          Everything else in the portal works normally. To turn the AI on, set GEMINI_API_KEY (Google Gemini) or XAI_API_KEY (Grok) on the server and restart.
         </p>
       </div>
     </div>
@@ -103,7 +103,7 @@ export function HowItWorks({ llm, rules }: { llm: string; rules: string }) {
       <summary className="cursor-pointer font-medium text-rail">What the AI does here, and what plain rules do</summary>
       <dl className="mt-3 grid gap-3 sm:grid-cols-2">
         <div>
-          <dt className="font-medium">LLM (Gemini)</dt>
+          <dt className="font-medium">LLM (Gemini or Grok)</dt>
           <dd className="mt-0.5 text-muted-foreground">{llm}</dd>
         </div>
         <div>

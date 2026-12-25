@@ -137,7 +137,7 @@ def test_bad_key_gives_a_plain_message(as_, docs, gemini):  # noqa: F811
                                            "status": "INVALID_ARGUMENT"}}))
     r = as_("emp").post("/api/ai/policy/ask", json={"question": "How long is bereavement leave?"})
     assert r.status_code == 502
-    assert r.json()["detail"] == "The AI service rejected the API key. Check GEMINI_API_KEY."
+    assert r.json()["detail"] == "The Gemini service rejected the API key. Check GEMINI_API_KEY."
     assert as_("emp").get("/api/dashboard").status_code == 200  # the rest of the app is unaffected
 
 

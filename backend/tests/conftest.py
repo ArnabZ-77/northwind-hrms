@@ -59,6 +59,7 @@ def no_real_ai(monkeypatch):
     from app.config import get_settings
     monkeypatch.setattr(get_settings(), "gemini_api_key", "")
     monkeypatch.setattr(get_settings(), "gemini_base_url", "")
+    monkeypatch.setattr(get_settings(), "xai_api_key", "")
     monkeypatch.setattr(llm, "_client", None)
     llm.reset_cooldowns()
 
