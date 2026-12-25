@@ -7,6 +7,8 @@ PDF, and resume screening that quotes the supporting line for every requirement.
 FastAPI + PostgreSQL + React in one Docker image. Gemini (with Grok as an optional second provider)
 for the two AI features; everything else runs without an API key.
 
+**Demo video (4 min 30 s):** https://youtu.be/N8TgwdUbGlc
+
 ## Run it (three commands)
 
 Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Mac, Windows or Linux.
