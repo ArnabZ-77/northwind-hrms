@@ -23,7 +23,9 @@ The full table is in the README; conflicts between the brief and the supplied fi
   leave formula and test list.
 - **Design guidance** from the `frontend-design` (anthropics/skills) and Impeccable skill texts, read
   and applied by hand; shadcn/ui for components.
-- **Gemini** (`gemini-3.8-flash`) inside the app, for the policy assistant and resume screening only.
+- **Gemini** inside the app, for the policy assistant and resume screening only: `gemini-3.8-flash` with
+  `gemini-3.6-flash` and `gemini-3.5-flash` as fallbacks (3.8 was overloaded during testing), and Grok as an
+  optional second provider. Measured: policy assistant 20/20, resume screening 57/60 cells.
 
 ## Two things the AI got wrong, and how they were caught
 
