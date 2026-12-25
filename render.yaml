@@ -1,0 +1,29 @@
+# Render Blueprint: one-click deploy of the app and its database.
+# Open https://render.com/deploy?repo=https://github.com/ArnabZ-77/northwind-hrms
+# Render builds the Dockerfile, creates the Postgres database and connects them.
+# It asks for GEMINI_API_KEY (optional; leave it empty to run with the AI off).
+# Note: Render's free Postgres expires 30 days after creation; for longer, point
+# DATABASE_URL at a free Neon database instead (see README, "Deploying").
+services:
+  - type: web
+    name: northwind-hrms
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: northwind-db
+          property: connectionString
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SEED_PASSWORD
+        value: Northwind@123
+
+databases:
+  - name: northwind-db
+    plan: free
+    databaseName: northwind
+    user: northwind

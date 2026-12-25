@@ -283,6 +283,14 @@ The in-memory rate limiter is right for one container; several instances would n
 
 ## Deploying (Render + Neon)
 
+**One click:** open <https://render.com/deploy?repo=https://github.com/ArnabZ-77/northwind-hrms>, sign in,
+paste a Gemini key when asked (or leave it empty), and press Apply. [`render.yaml`](render.yaml) creates the web
+service from the Dockerfile and a free Render Postgres, and connects them. Render's free database expires
+after 30 days; for a longer-lived demo use Neon as below.
+
+**By hand, with Neon:**
+
+
 1. Create a free [Neon](https://neon.com) Postgres project and copy its connection string.
 2. On [Render](https://render.com), create a Web Service from this repo using the Dockerfile, in a region near the database.
 3. Set environment variables there (never in the repo): `DATABASE_URL` (the Neon URL; `postgres://`
