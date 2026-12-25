@@ -42,7 +42,7 @@ in that exact form only. More, with commits, in `docs/ai-log.md` and `backend/ev
 
 ## With one more week
 
-- Finish the AI eval set on a billed key (7/7 so far), and tune the prompts on any mismatches.
+- Tune the screening prompt on its 3 mismatches (policy assistant scored 20/20, screening 57/60) and grow the eval set.
 - A team leave calendar for managers, and email notices for requests and decisions.
 - Half-day leave, and attendance on holidays for people who worked them.
 - Deploy to Render + Neon with a nightly demo reset, and move the rate limiter to the database.

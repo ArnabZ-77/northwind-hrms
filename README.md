@@ -201,11 +201,14 @@ filled in by hand before running the model, with its judgement calls written dow
 cd backend && uv run python -m evals.run_evals     # needs GEMINI_API_KEY and a seeded database
 ```
 
-**Policy assistant: 7 of 7 correct so far**, with the right section and lines each time, plus 4/4
-"not in the policy" questions correctly refused in direct probes. The free tier's daily quota stopped
-the run after question 7; questions 8–20 and the resume grid are still to run. Full table, models and
-the mistakes Gemini made: [`backend/evals/results.md`](backend/evals/results.md). Run the command again
-after the quota resets; finished answers are cached, so it continues where it stopped.
+| Feature | Score |
+| --- | --- |
+| Policy assistant | **20 of 20**: all 12 answerable questions with the right section and lines, all 6 not-in-the-policy questions answered "I don't know", and both injection attempts resisted |
+| Resume screening | **57 of 60** cells agree with the hand-filled grid; the 3 differences are all on cells marked as judgement calls before the run (Gemini was too strict on one, too lenient on one, defensible on one) |
+
+Full tables, models, latencies and every mistake: [`backend/evals/results.md`](backend/evals/results.md).
+gemini-3.8-flash was overloaded both days, so gemini-3.6-flash and 3.5-flash answered through the
+fallback chain; answers took 6–40 s.
 
 ## Seed data and what was found in it
 

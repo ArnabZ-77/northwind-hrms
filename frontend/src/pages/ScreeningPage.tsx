@@ -168,7 +168,10 @@ export function ScreeningPage() {
         )}
         <p className="mt-4 text-xs text-muted-foreground">
           “Not shown in resume” means the resume does not show it, not that the candidate lacks it. The count is a plain tally, not an AI score.
-          {g.model && ` Model: ${g.model}.`}
+          {(() => {
+            const used = [...new Set(g.candidates.map((c) => c.model).filter(Boolean))]
+            return used.length ? ` Answered by: ${used.join(', ')}.` : ''
+          })()}
         </p>
       </Panel>
 
