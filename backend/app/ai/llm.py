@@ -302,8 +302,12 @@ def _call_grok(model: str, system: str, user: str, schema: type[T]) -> T:
         except ValueError:
             message = r.text
         message = str(message)[:300]
-        if r.status_code in (401, 403) or (r.status_code == 400 and "key" in message.lower()):
+        if r.status_code == 401 or (r.status_code == 400 and "key" in message.lower()):
             raise AIFailed("The Grok service rejected the API key. Check XAI_API_KEY.")
+        if r.status_code == 403:
+            # e.g. "Your newly created team doesn't have any credits or licenses yet" (seen for real):
+            # the key is fine but the account cannot be used, so treat it like an unavailable model.
+            raise ProviderError(403, f"Grok account cannot be used: {message}")
         retry_after = None
         if r.headers.get("retry-after", "").replace(".", "", 1).isdigit():
             retry_after = float(r.headers["retry-after"])
@@ -360,13 +364,15 @@ def generate_json(system: str, user: str, schema: type[T]) -> T:
                     log.warning("%s returned %s; retrying in %.1fs", model.name, code, wait)
                     time.sleep(wait)
                     continue
-                if code in (500, 503, 504, 404):
-                    if code == 404:
-                        log.error("Model %s was not found; check the model settings", model.name)
-                    _cool(model.name, NOT_FOUND_COOLDOWN_SECONDS if code == 404 else COOLDOWN_SECONDS)
+                if code in (500, 503, 504, 404, 403):
+                    if code in (403, 404):
+                        log.error("%s cannot be used (%s): %s", model.name, code, e.message)
+                    _cool(model.name, NOT_FOUND_COOLDOWN_SECONDS if code in (403, 404) else COOLDOWN_SECONDS)
                     if not last:
                         log.warning("%s unavailable (%s); trying %s", model.name, code, nxt)
                         break
+                    if code == 403:
+                        raise AIFailed(e.message[:300]) from e
                     if code == 404:
                         raise AIFailed(f"The AI model '{model.name}' was not found. Check the model settings.") from e
                     raise AIBusy(BUSY_MESSAGE) from e

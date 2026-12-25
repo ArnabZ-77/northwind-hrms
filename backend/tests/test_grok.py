@@ -163,3 +163,22 @@ def test_resume_screening_through_grok(as_, db, docs, xai):  # noqa: F811
     cells = hr.post("/api/ai/screening/run", json={}).json()["grid"]["candidates"][0]["cells"]
     assert [c["status"] for c in cells] == ["supported", "not_shown"]
     assert xai.requests[0]["body"]["text"]["format"]["name"] == "ScreenResult"
+
+
+
+def test_grok_account_without_credits_is_explained_and_skipped(as_, db, docs, gemini, xai, monkeypatch):  # noqa: F811
+    """Seen for real: a valid key on an xAI team with no credits returns 403 permission-denied."""
+    no_credits = (403, {"code": "permission-denied",
+                        "error": "Your newly created team doesn't have any credits or licenses yet."}, {})
+    monkeypatch.setattr(get_settings(), "ai_provider_order", "grok,gemini")
+    xai.replies.append(no_credits)
+    gemini.answer(jury_answer(db))
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "Jury duty?"})
+    assert r.status_code == 200 and r.json()["model"] == get_settings().gemini_model  # Gemini stepped in
+
+
+def test_grok_only_without_credits_says_why(as_, docs, xai):  # noqa: F811
+    xai.replies.append((403, {"code": "permission-denied",
+                              "error": "Your newly created team doesn't have any credits or licenses yet."}, {}))
+    r = as_("emp").post("/api/ai/policy/ask", json={"question": "Jury duty?"})
+    assert r.status_code == 502 and "doesn't have any credits" in r.json()["detail"]
