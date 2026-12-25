@@ -18,7 +18,10 @@ docker compose up --build
 ```
 
 Open <http://localhost:8000>. The first start migrates the database and loads the seed files; data
-is kept in a Docker volume, so it survives restarts. API docs are at <http://localhost:8000/docs>.
+is kept in a Docker volume, so it survives restarts.
+
+Checked from a fresh clone on 25 Dec 2026 (Windows 11 on Arm, Docker 29.10): the image builds, the
+seed data loads, the app runs with no API key, and a leave request survives `docker compose down` and `up`. API docs are at <http://localhost:8000/docs>.
 
 **AI key (optional).** Create `.env` next to `docker-compose.yml` with `GEMINI_API_KEY=...` and/or
 `XAI_API_KEY=...` for Grok (see `.env.example`) and restart. Without it the app runs normally and the AI pages say
