@@ -47,5 +47,5 @@ in that exact form only. More, with commits, in `docs/ai-log.md` and `backend/ev
 - Tune the screening prompt on its 3 mismatches (policy assistant scored 20/20, screening 57/60) and grow the eval set.
 - A team leave calendar for managers, and email notices for requests and decisions.
 - Half-day leave, and attendance on holidays for people who worked them.
-- Deploy to Render + Neon with a nightly demo reset, and move the rate limiter to the database.
+- A nightly reset for the live demo, and the rate limiter moved to the database.
 - A larger AI test set, including scanned PDFs and resumes that try to instruct the model.

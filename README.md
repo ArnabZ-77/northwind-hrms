@@ -7,6 +7,8 @@ PDF, and resume screening that quotes the supporting line for every requirement.
 FastAPI + PostgreSQL + React in one Docker image. Gemini (with Grok as an optional second provider)
 for the two AI features; everything else runs without an API key.
 
+**Live demo:** https://northwind-hrms-jxy7.onrender.com (free hosting: the first visit after 15 idle minutes takes about a minute to wake up)
+
 **Demo video (4 min 30 s):** https://youtu.be/N8TgwdUbGlc
 
 ## Run it (three commands)
@@ -29,8 +31,9 @@ seed data loads, the app runs with no API key, and a leave request survives `doc
 `XAI_API_KEY=...` for Grok (see `.env.example`) and restart. Without it the app runs normally and the AI pages say
 "AI features are off: no API key set".
 
-**Live site.** Not deployed yet; see [Deploying](#deploying-render--neon) for the steps. The free Render
-plan sleeps after 15 minutes idle, so the first request after a pause takes about a minute.
+**Live site.** https://northwind-hrms-jxy7.onrender.com, deployed on Render from [`render.yaml`](render.yaml). The free plan sleeps after
+15 minutes idle, so the first request after a pause takes about a minute, and the first AI answer can take up
+to a minute while the fallback models are tried.
 
 ## Demo logins
 
