@@ -3,9 +3,9 @@
 | Brief item (section 7) | Where |
 | --- | --- |
 | 1. GitHub repo link | https://github.com/ArnabZ-77/northwind-hrms |
-| 2. Live URL, or setup in three commands or fewer | Live: _see below_. Setup: `git clone https://github.com/ArnabZ-77/northwind-hrms`, `cd northwind-hrms`, `docker compose up --build`, then open http://localhost:8000 |
+| 2. Live URL, or setup in three commands or fewer | Live: _(Render URL, added after deploying)_. Setup: `git clone https://github.com/ArnabZ-77/northwind-hrms`, `cd northwind-hrms`, `docker compose up --build`, then open http://localhost:8000 |
 | 3. Demo logins for all three roles | Below; also one-click on the login page |
-| 4. 5-minute screen recording | _Link to the uploaded video_ |
+| 4. 5-minute screen recording | _(link to the uploaded video, e.g. unlisted YouTube or Google Drive)_ |
 | 5. One-page note | [`docs/note.md`](docs/note.md) (PDF copy sent with the submission) |
 
 ## Demo logins
